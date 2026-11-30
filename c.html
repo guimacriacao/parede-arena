@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#17153A">
+<title>Parede Arena · Controle</title>
+<style>
+  :root { --ink: #17153A; --panel: #232056; --line: #423D8F; --text: #EEF0FF; --muted: #9C9BD1; --me: #59D8FF;
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: var(--text); overflow: hidden; touch-action: none; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 18px; }
+  .badge { font-weight: 800; font-size: 22px; color: var(--ink); background: var(--me); border-radius: 10px; padding: 4px 12px; box-shadow: 0 0 18px var(--me); }
+  #msg { color: var(--muted); font-size: 15px; flex: 1; }
+  #fs { font: inherit; font-weight: 700; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .pad { flex: 1; display: flex; justify-content: space-between; align-items: center; padding: 0 22px 18px; gap: 20px; }
+  .dir { display: flex; gap: 14px; height: 100%; max-height: 220px; align-items: stretch; }
+  .dir .b { width: min(22vw, 150px); border-radius: 22px; font-size: 44px; }
+  .act { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; gap: 14px; align-items: center; }
+  .b { display: grid; place-items: center; background: var(--panel); border: 2px solid var(--line); color: var(--text); font-weight: 800; font-size: 18px;
+    box-shadow: 0 6px 0 #0d0c26; transition: transform 40ms, box-shadow 40ms; }
+  .b.on { transform: translateY(5px); box-shadow: 0 1px 0 #0d0c26; border-color: var(--me); color: var(--me); }
+  .round { border-radius: 50%; width: min(19vw, 112px); height: min(19vw, 112px); }
+  #jump { grid-column: 1 / span 2; justify-self: center; width: min(22vw, 132px); height: min(22vw, 132px); background: var(--me); color: var(--ink); border-color: var(--me); }
+  #jump.on { color: var(--ink); filter: brightness(1.25); }
+  #flash { position: fixed; inset: 0; background: #FF7466; opacity: 0; pointer-events: none; transition: opacity 180ms; }
+  #rotate, #full { position: fixed; inset: 0; background: var(--ink); display: none; place-items: center; text-align: center; padding: 30px; font-size: 20px; line-height: 1.4; }
+  #full p { color: var(--muted); font-size: 16px; }
+  @media (orientation: portrait) { #rotate { display: grid; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge" id="badge">P?</span>
+  <span id="msg">Conectando…</span>
+  <button id="fs">Tela cheia</button>
+</header>
+<div class="pad">
+  <div class="dir">
+    <div class="b" data-k="left" aria-label="Esquerda">◀</div>
+    <div class="b" data-k="right" aria-label="Direita">▶</div>
+  </div>
+  <div class="act">
+    <div class="b round" id="jump" data-k="jump">Pular</div>
+    <div class="b round" data-k="punch">Soco</div>
+    <div class="b round" data-k="kick">Chute</div>
+  </div>
+</div>
+<div id="flash"></div>
+<div id="rotate"><div><b>Gire o celular</b><br>O controle funciona na horizontal.</div></div>
+<div id="full"><div><b>A luta está cheia</b><p>Dois jogadores já estão na parede. Você entra assim que uma vaga abrir.</p></div></div>
+
+<script src="/supabase.js"></script>
+<script src="/config.js"></script>
+<script src="/net.js"></script>
+<script>
+const COLORS = ['#59D8FF', '#FF7466'];
+
+const ROOM = roomFromUrl();
+let slot = -1, keys = {}, lastState = 0;
+const msg = (t) => document.getElementById('msg').textContent = t;
+if (!ROOM) msg('Escaneie o QR Code da parede para entrar na sala.');
+const link = ROOM ? createLink({ role: 'controller', room: ROOM, onReady: () => { msg('Entrando na sala ' + ROOM + '…'); link.send({ type: 'hello' }); }, onMessage: (m) => {
+  if (m.type === 'state' || m.type === 'lobby') {
+    lastState = Date.now();
+    const s = (m.slots || []).indexOf(link.id);
+    if (s !== slot) {
+      slot = s;
+      if (slot >= 0) {
+        document.getElementById('full').style.display = 'none';
+        document.documentElement.style.setProperty('--me', COLORS[slot]);
+        document.getElementById('badge').textContent = 'P' + (slot + 1);
+        msg('Você está na parede. Boa luta!'); send();
+      } else if ((m.slots || []).every(Boolean)) document.getElementById('full').style.display = 'grid';
+    }
+    if (slot < 0) link.send({ type: 'hello' });
+  }
+  if (m.type === 'hit') {
+    navigator.vibrate && navigator.vibrate(m.strong ? [60, 30, 90] : 40);
+    const f = document.getElementById('flash'); f.style.transition = 'none'; f.style.opacity = m.strong ? 0.5 : 0.3;
+    requestAnimationFrame(() => { f.style.transition = 'opacity 220ms'; f.style.opacity = 0; });
+  }
+  if (m.type === 'ko' && slot >= 0) {
+    const win = m.winner === slot;
+    msg(win ? 'Você venceu! Nova rodada já vai começar.' : 'Fim da rodada. Revanche em instantes.');
+    navigator.vibrate && navigator.vibrate(win ? [80, 60, 80, 60, 200] : 300);
+    setTimeout(() => slot >= 0 && msg('Você está na parede. Boa luta!'), 3500);
+  }
+} }) : { send() {}, id: '' };
+setInterval(() => { if (ROOM && Date.now() - lastState > 5000) msg('Procurando a tela da sala ' + ROOM + '…'); }, 2000);
+addEventListener('pagehide', () => link.send({ type: 'bye' }));
+function send() { if (slot >= 0) link.send({ type: 'input', keys }); }
+
+// Multitoque: cada dedo aciona o botão que está embaixo dele (deslizar entre ◀ e ▶ funciona)
+const buttons = [...document.querySelectorAll('[data-k]')];
+function update(touches) {
+  const next = {};
+  for (const t of touches) {
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    const b = el && el.closest('[data-k]'); if (b) next[b.dataset.k] = true;
+  }
+  let changed = false;
+  for (const b of buttons) {
+    const k = b.dataset.k, on = !!next[k];
+    if (on !== !!keys[k]) { changed = true; if (on && navigator.vibrate) navigator.vibrate(8); }
+    b.classList.toggle('on', on);
+  }
+  keys = next; if (changed) send();
+}
+['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(ev =>
+  document.addEventListener(ev, (e) => { if (e.target.id === 'fs') return; e.preventDefault(); update(e.touches); }, { passive: false }));
+// mouse (teste no computador)
+let mouse = null;
+document.addEventListener('mousedown', (e) => { mouse = e; update([e]); });
+document.addEventListener('mousemove', (e) => { if (mouse) update([e]); });
+document.addEventListener('mouseup', () => { mouse = null; update([]); });
+setInterval(send, 500); // reforço caso alguma mensagem se perca
+
+document.getElementById('fs').onclick = async () => {
+  try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch {}
+};
+</script>
+</body>
+</html>

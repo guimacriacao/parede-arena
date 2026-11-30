@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Parede Arena · Editor</title>
+<style>
+  :root {
+    --ink: #17153A; --panel: #232056; --panel-2: #2E2A6B; --line: #423D8F;
+    --text: #EEF0FF; --muted: #9C9BD1; --sel: #FFE45C; --p1: #59D8FF; --p2: #FF7466;
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--ink); color: var(--text); padding: env(safe-area-inset-top) 14px calc(96px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 20px; margin: 14px 0 2px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 12px; line-height: 1.4; }
+  #stage { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; touch-action: none; display: block; outline: 2px solid var(--line); }
+  .status { display: flex; gap: 10px; margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+  .dot { display: inline-flex; align-items: center; gap: 6px; }
+  .dot i { width: 9px; height: 9px; border-radius: 50%; background: #444; }
+  .dot.on.p1 i { background: var(--p1); } .dot.on.p2 i { background: var(--p2); }
+  section { background: var(--panel); border-radius: 14px; padding: 12px; margin-top: 12px; }
+  section h2 { font-size: 15px; margin: 0 0 10px; font-weight: 700; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 700; font-size: 15px; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; flex: 1; min-width: 0; }
+  button:active { transform: translateY(1px); filter: brightness(1.2); }
+  button:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
+  button.primary { background: var(--sel); color: #1a1730; border-color: var(--sel); }
+  button[disabled] { opacity: 0.4; }
+  .pad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 48px); gap: 6px; }
+  .pad button { padding: 0; font-size: 20px; }
+  .fine { display: flex; gap: 14px; align-items: center; }
+  .seg { display: flex; background: var(--ink); border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 8px; }
+  .seg button { border: 0; background: transparent; padding: 8px; font-size: 14px; }
+  .seg button.on { background: var(--panel-2); }
+  label.tog { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; font-size: 15px; }
+  input[type=range] { width: 100%; accent-color: var(--sel); }
+  input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--sel); }
+  input[type=text] { font: inherit; font-size: 16px; flex: 2; background: var(--ink); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; }
+  .saved { list-style: none; margin: 10px 0 0; padding: 0; }
+  .saved li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .saved li span { flex: 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .saved li button { flex: 0 0 auto; padding: 7px 10px; font-size: 13px; }
+  .empty { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(23,21,58,0.94); backdrop-filter: blur(8px); border-top: 1px solid var(--line); display: flex; gap: 8px; }
+  .dock button { padding: 14px; font-size: 16px; }
+  .off { position: fixed; top: 0; left: 0; right: 0; background: var(--p2); color: #1a1730; text-align: center; padding: 8px; font-weight: 700; font-size: 14px; display: none; }
+</style>
+</head>
+<body>
+<div class="off" id="off"></div>
+<h1>Montar arena</h1>
+<p class="sub">Olhe para a parede e encaixe cada forma num objeto real: topo de quadro, batente, prateleira.</p>
+
+<canvas id="stage"></canvas>
+<div class="status">
+  <span class="dot p1" id="d1"><i></i>P1</span>
+  <span class="dot p2" id="d2"><i></i>P2</span>
+  <span id="url" style="margin-left:auto"></span>
+</div>
+
+<section>
+  <h2>Formas</h2>
+  <div class="row">
+    <button id="addPlat">+ Plataforma</button>
+    <button id="addBlock">+ Bloco</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button id="dup">Duplicar</button>
+    <button id="del">Apagar</button>
+  </div>
+  <p class="empty" style="margin-top:10px">Plataforma: o boneco sobe por baixo e pisa em cima. Bloco: sólido dos dois lados, bom para móveis e quadros grossos.</p>
+</section>
+
+<section>
+  <h2>Ajuste fino</h2>
+  <div class="seg" id="fineMode">
+    <button data-m="move" class="on">Mover</button>
+    <button data-m="size">Tamanho</button>
+  </div>
+  <div class="fine">
+    <div class="pad">
+      <span></span><button data-d="0,-1" aria-label="Cima">↑</button><span></span>
+      <button data-d="-1,0" aria-label="Esquerda">←</button><span></span><button data-d="1,0" aria-label="Direita">→</button>
+      <span></span><button data-d="0,1" aria-label="Baixo">↓</button><span></span>
+    </div>
+    <p class="empty" style="margin:0">Segure para repetir. Vale para a forma selecionada ou para o ponto de partida tocado por último.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Jogo</h2>
+  <label>Tamanho dos bonecos <b id="scaleV"></b>
+    <input type="range" id="scale" min="0.25" max="2.5" step="0.05">
+  </label>
+  <label class="tog">Mostrar plataformas na luta <input type="checkbox" id="showPlat"></label>
+  <label class="tog">Grade de calibração na parede <input type="checkbox" id="calib"></label>
+</section>
+
+<section>
+  <h2>Arenas salvas</h2>
+  <div class="row">
+    <input type="text" id="name" placeholder="Ex.: Parede da recepção">
+    <button id="save" style="flex:1">Salvar</button>
+  </div>
+  <ul class="saved" id="list"></ul>
+</section>
+
+<div class="dock">
+  <button id="modeBtn" class="primary">Começar luta</button>
+  <button id="reset" style="flex:0 0 auto">Reiniciar</button>
+</div>
+
+<script src="/supabase.js"></script>
+<script src="/config.js"></script>
+<script src="/net.js"></script>
+<script>
+const W = 1600, H = 900;
+const cv = document.getElementById('stage'), ctx = cv.getContext('2d');
+let arena = null, mode = 'edit', sel = null, lastSpawn = null, fine = 'move';
+
+
+// ---------- rede ----------
+const ROOM = roomFromUrl();
+if (!ROOM) {
+  document.body.innerHTML = `<div style="padding:40px 20px;max-width:420px;margin:auto"><h1>Qual é a sala?</h1>
+    <p class="sub">O código aparece na parede, embaixo do QR Code.</p>
+    <form id="f" style="display:flex;gap:8px"><input type="text" id="code" maxlength="6" autocapitalize="characters" placeholder="Ex.: K7P2" style="flex:2"><button class="primary">Entrar</button></form></div>`;
+  document.getElementById('f').onsubmit = (e) => { e.preventDefault(); const v = document.getElementById('code').value.trim(); if (v) location.search = '?sala=' + encodeURIComponent(v); };
+  throw new Error('sem sala');
+}
+document.querySelector('h1').textContent = 'Montar arena · sala ' + ROOM;
+const link = createLink({ role: 'editor', room: ROOM, onReady: () => link.send({ type: 'hello' }), onMessage: (m) => {
+  if (m.type === 'state') {
+    seenScreen = Date.now();
+    if (!drag) { const keepSel = sel; arena = m.arena; sel = keepSel; }
+    mode = m.mode;
+    document.getElementById('calib').checked = m.calib;
+    document.getElementById('d1').classList.toggle('on', m.players[0]);
+    document.getElementById('d2').classList.toggle('on', m.players[1]);
+    document.getElementById('url').textContent = 'Controles: ' + m.url.replace(/^https?:\/\//, '');
+    if (sel && !arena.shapes.find(s => s.id === sel)) sel = null;
+    syncUI(); draw();
+  }
+  if (m.type === 'lobby') {
+    seenScreen = Date.now();
+    document.getElementById('d1').classList.toggle('on', m.players[0]);
+    document.getElementById('d2').classList.toggle('on', m.players[1]);
+  }
+  if (m.type === 'arenas') renderList(m.list);
+} });
+let seenScreen = 0;
+setInterval(() => {
+  link.send({ type: 'ping' });
+  const off = document.getElementById('off');
+  if (!arena) link.send({ type: 'hello' });
+  off.textContent = 'A tela da parede não está respondendo. Confira se ela está aberta na sala ' + ROOM + '.';
+  off.style.display = Date.now() - seenScreen > 5000 ? 'block' : 'none';
+}, 2000);
+const net = (msg) => link.send(msg);
+let pending = false;
+function push() { // envia a arena no máximo ~15 vezes por segundo
+  draw();
+  if (pending) return; pending = true;
+  setTimeout(() => { pending = false; net({ type: 'arena', arena: { ...arena, _sel: sel } }); }, 66);
+}
+
+// ---------- canvas ----------
+function fit() {
+  const dpr = devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  cv.width = r.width * dpr; cv.height = r.height * dpr; draw();
+}
+addEventListener('resize', fit);
+const k = () => cv.width / W;                       // mundo -> pixels do canvas
+const toWorld = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+const HANDLE = 46;                                  // em unidades do mundo (~24px no celular)
+
+function draw() {
+  if (!arena) return;
+  const s = k();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(s, 0, 0, s, 0, 0);
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2; ctx.beginPath();
+  for (let x = 200; x < W; x += 200) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+  for (let y = 200; y < H; y += 200) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+  for (const r of arena.shapes) {
+    const on = r.id === sel, h = Math.max(r.h, 6);
+    ctx.fillStyle = r.kind === 'block' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.55)';
+    ctx.fillRect(r.x, r.y, r.w, h);
+    ctx.strokeStyle = on ? '#FFE45C' : 'rgba(255,255,255,0.8)'; ctx.lineWidth = on ? 6 : 3;
+    ctx.strokeRect(r.x, r.y, r.w, h);
+    if (on) {
+      ctx.fillStyle = '#FFE45C';
+      for (const [cx, cy] of corners(r)) { ctx.beginPath(); ctx.arc(cx, cy, 16, 0, 7); ctx.fill(); }
+    }
+  }
+  const colors = ['#59D8FF', '#FF7466'];
+  arena.spawns.forEach((p, i) => {
+    const hh = 86 * arena.scale;
+    ctx.strokeStyle = colors[i]; ctx.lineWidth = 5; ctx.setLineDash([12, 8]);
+    ctx.strokeRect(p.x - 14 * arena.scale, p.y - hh, 28 * arena.scale, hh); ctx.setLineDash([]);
+    ctx.fillStyle = colors[i]; ctx.beginPath(); ctx.arc(p.x, p.y, 22, 0, 7); ctx.fill();
+    ctx.fillStyle = '#000'; ctx.font = '800 26px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(i + 1, p.x, p.y + 1);
+  });
+}
+const corners = (r) => [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]];
+
+// ---------- toque ----------
+let drag = null;
+cv.addEventListener('pointerdown', (e) => {
+  if (!arena) return; cv.setPointerCapture(e.pointerId);
+  const p = toWorld(e);
+  // 1) alça de canto da forma selecionada
+  const cur = arena.shapes.find(s => s.id === sel);
+  if (cur) {
+    const ci = corners(cur).findIndex(([cx, cy]) => Math.hypot(cx - p.x, cy - p.y) < HANDLE);
+    if (ci >= 0) { drag = { type: 'resize', corner: ci, start: p, orig: { ...cur } }; return; }
+  }
+  // 2) ponto de partida
+  const si = arena.spawns.findIndex(s => Math.hypot(s.x - p.x, s.y - p.y) < 50);
+  if (si >= 0) { drag = { type: 'spawn', i: si, dx: arena.spawns[si].x - p.x, dy: arena.spawns[si].y - p.y }; lastSpawn = si; sel = null; push(); return; }
+  // 3) forma (de cima para baixo), com área de toque generosa para plataformas finas
+  const hit = [...arena.shapes].reverse().find(r => p.x > r.x - 10 && p.x < r.x + r.w + 10 && p.y > r.y - 26 && p.y < r.y + Math.max(r.h, 6) + 26);
+  if (hit) { sel = hit.id; lastSpawn = null; drag = { type: 'move', dx: hit.x - p.x, dy: hit.y - p.y }; }
+  else sel = null;
+  updateButtons(); push();
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const p = toWorld(e);
+  if (drag.type === 'spawn') { const s = arena.spawns[drag.i]; s.x = clamp(p.x + drag.dx, 0, W); s.y = clamp(p.y + drag.dy, 0, H); }
+  const r = arena.shapes.find(s => s.id === sel);
+  if (r && drag.type === 'move') { r.x = Math.round(p.x + drag.dx); r.y = Math.round(p.y + drag.dy); }
+  if (r && drag.type === 'resize') {
+    const o = drag.orig, dx = p.x - drag.start.x, dy = p.y - drag.start.y, c = drag.corner;
+    let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+    if (c === 0 || c === 2) x1 += dx; else x2 += dx;
+    if (c === 0 || c === 1) y1 += dy; else y2 += dy;
+    const minH = r.kind === 'platform' ? 4 : 20;
+    r.x = Math.round(Math.min(x1, x2 - 20)); r.w = Math.round(Math.max(20, x2 - x1));
+    r.y = Math.round(Math.min(y1, y2 - minH)); r.h = Math.round(Math.max(minH, y2 - y1));
+  }
+  push();
+});
+const endDrag = () => { drag = null; };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- ferramentas ----------
+const uid = () => 's' + Math.random().toString(36).slice(2, 8);
+function add(kind) {
+  const r = kind === 'platform' ? { id: uid(), kind, x: 600, y: 450, w: 400, h: 12 } : { id: uid(), kind, x: 700, y: 380, w: 200, h: 160 };
+  arena.shapes.push(r); sel = r.id; updateButtons(); push();
+}
+document.getElementById('addPlat').onclick = () => add('platform');
+document.getElementById('addBlock').onclick = () => add('block');
+document.getElementById('dup').onclick = () => {
+  const r = arena.shapes.find(s => s.id === sel); if (!r) return;
+  const c = { ...r, id: uid(), x: r.x + 40, y: r.y + 40 }; arena.shapes.push(c); sel = c.id; push();
+};
+document.getElementById('del').onclick = () => { arena.shapes = arena.shapes.filter(s => s.id !== sel); sel = null; updateButtons(); push(); };
+function updateButtons() { const has = !!sel; document.getElementById('dup').disabled = !has; document.getElementById('del').disabled = !has; }
+
+document.querySelectorAll('#fineMode button').forEach(b => b.onclick = () => {
+  fine = b.dataset.m; document.querySelectorAll('#fineMode button').forEach(x => x.classList.toggle('on', x === b));
+});
+function nudge(dx, dy) {
+  const STEP = 2;
+  const r = arena.shapes.find(s => s.id === sel);
+  if (r) {
+    if (fine === 'move') { r.x += dx * STEP; r.y += dy * STEP; }
+    else { r.w = Math.max(20, r.w + dx * STEP); r.h = Math.max(r.kind === 'platform' ? 4 : 20, r.h + dy * STEP); }
+  } else if (lastSpawn !== null) { const s = arena.spawns[lastSpawn]; s.x += dx * STEP; s.y += dy * STEP; }
+  push();
+}
+document.querySelectorAll('.pad button').forEach(b => {
+  const [dx, dy] = b.dataset.d.split(',').map(Number); let t, iv;
+  const stop = () => { clearTimeout(t); clearInterval(iv); };
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); nudge(dx, dy); t = setTimeout(() => iv = setInterval(() => nudge(dx, dy), 40), 300); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+});
+
+const scale = document.getElementById('scale');
+scale.oninput = () => { arena.scale = +scale.value; document.getElementById('scaleV').textContent = scale.value + 'x'; push(); };
+document.getElementById('showPlat').onchange = (e) => { arena.showPlatforms = e.target.checked; push(); };
+document.getElementById('calib').onchange = (e) => net({ type: 'calib', calib: e.target.checked });
+document.getElementById('modeBtn').onclick = () => { sel = null; net({ type: 'arena', arena: { ...arena, _sel: null } }); net({ type: 'mode', mode: mode === 'edit' ? 'play' : 'edit' }); };
+document.getElementById('reset').onclick = () => net({ type: 'reset' });
+
+document.getElementById('save').onclick = () => {
+  const n = document.getElementById('name').value.trim(); if (!n) { document.getElementById('name').focus(); return; }
+  net({ type: 'save', name: n }); document.getElementById('name').value = '';
+};
+function renderList(list) {
+  const ul = document.getElementById('list'); ul.innerHTML = '';
+  if (!list.length) { ul.innerHTML = '<li class="empty" style="border:0">Nenhuma arena salva. Monte uma parede e dê um nome para reutilizar no evento.</li>'; return; }
+  for (const n of list) {
+    const li = document.createElement('li');
+    const sp = document.createElement('span'); sp.textContent = n;
+    const lb = document.createElement('button'); lb.textContent = 'Carregar'; lb.onclick = () => net({ type: 'load', name: n });
+    const db = document.createElement('button'); db.textContent = 'Apagar'; db.onclick = () => { if (confirm(`Apagar a arena "${n}"?`)) net({ type: 'delete', name: n }); };
+    li.append(sp, lb, db); ul.append(li);
+  }
+}
+
+function syncUI() {
+  scale.value = arena.scale; document.getElementById('scaleV').textContent = (+arena.scale).toFixed(2) + 'x';
+  document.getElementById('showPlat').checked = arena.showPlatforms !== false;
+  const btn = document.getElementById('modeBtn');
+  btn.textContent = mode === 'edit' ? 'Começar luta' : 'Voltar a montar';
+  btn.classList.toggle('primary', mode === 'edit');
+  updateButtons();
+}
+fit();
+</script>
+</body>
+</html>
