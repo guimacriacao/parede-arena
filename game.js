@@ -428,12 +428,13 @@ function drawShape(r, edit) {
     ctx.fillStyle = r.kind === 'block' ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.5)';
     ctx.fillRect(r.x, r.y, r.w, Math.max(r.h, 4));
     ctx.strokeStyle = sel ? '#FFE45C' : '#fff'; ctx.lineWidth = sel ? 4 : 2;
-    ctx.strokeRect(r.x, r.y, r.w, Math.max(r.h, 4));
-  } else if (arena.showPlatforms !== false) { // quase transparente: a parede é a arena
-    ctx.strokeStyle = LINE; ctx.globalAlpha = 0.13; ctx.lineWidth = 2;
+    if (!r.show) ctx.setLineDash([10, 8]); // tracejado = some na luta
+    ctx.strokeRect(r.x, r.y, r.w, Math.max(r.h, 4)); ctx.setLineDash([]);
+  } else if (r.show) { // na luta só aparece a forma marcada como "Aparece na luta" (ex.: um chão riscado)
+    ctx.strokeStyle = LINE; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.shadowColor = LINE; ctx.shadowBlur = 8;
     ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x + r.w, r.y); ctx.stroke();
-    if (r.kind === 'block') { ctx.globalAlpha = 0.06; ctx.strokeRect(r.x, r.y, r.w, r.h); }
-  }
+    if (r.kind === 'block') { ctx.globalAlpha = 0.6; ctx.lineWidth = 2; ctx.strokeRect(r.x, r.y, r.w, r.h); }
+  } // o resto é invisível: o próprio cenário da parede é o chão e as paredes
   ctx.restore();
 }
 

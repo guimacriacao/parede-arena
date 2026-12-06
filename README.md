@@ -18,6 +18,7 @@ Site estático para a Vercel, com comunicação em tempo real pelo Supabase Real
 
 ## Controle
 
+- **Visual de controle de Xbox:** analógico à esquerda, A/B/X/Y à direita.
 - **Analógico (esquerda):** andar, abaixar e, para cima, pular (duas vezes = pulo duplo). Dois toques rápidos para o lado = arrancada. Dois toques rápidos para baixo = desce da plataforma.
 - **Arma (topo do controle):** Mãos, Bastão ou Arma. Dá para trocar a qualquer momento.
 - **X** soco (com bastão: bastonada · com arma: tiro) · **A** chute · **B** defesa (segure) · **Y** especial.
@@ -31,6 +32,10 @@ Site estático para a Vercel, com comunicação em tempo real pelo Supabase Real
 - Arma: 6 tiros e recarrega sozinha em 1,6 s. Bastão: sem limite, alcance maior.
 - Muitos golpes seguidos derrubam. O medidor branco fino enche com os golpes: cheio, o boneco fica tonto.
 - Proteína aparece nas plataformas: 5x o tamanho por 7 s, bate mais e apanha menos.
+
+## Cenário
+
+As formas desenhadas no editor (plataformas e blocos) ficam invisíveis na luta: o próprio cenário da parede é o chão e as paredes. Para deixar uma forma riscada na luta (um chão, por exemplo), selecione-a no editor e ligue "Aparece na luta". No editor, tracejado = invisível na luta; contorno cheio = aparece.
 
 ## Fundo
 

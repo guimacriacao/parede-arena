@@ -69,6 +69,8 @@
     <button id="dup">Duplicar</button>
     <button id="del">Apagar</button>
   </div>
+  <label class="tog" id="showRow">Aparece na luta (risco fixo) <input type="checkbox" id="showShape"></label>
+  <p class="empty" style="margin-top:4px">Na luta as formas ficam invisíveis: o próprio cenário da parede vira o chão e as paredes. Ligue "Aparece na luta" só na forma que deve ficar riscada, como um chão. Tracejado = invisível; contorno cheio = aparece.</p>
   <p class="empty" style="margin-top:10px">Plataforma: o boneco sobe por baixo e pisa em cima. Bloco: sólido dos dois lados, bom para móveis e quadros grossos.</p>
 </section>
 
@@ -93,7 +95,6 @@
   <label>Tamanho dos bonecos <b id="scaleV"></b>
     <input type="range" id="scale" min="0.25" max="2.5" step="0.05">
   </label>
-  <label class="tog">Linhas sutis nas plataformas <input type="checkbox" id="showPlat"></label>
   <label class="tog">Proteína na luta (aparece nas plataformas) <input type="checkbox" id="items"></label>
   <label class="tog">Grade de calibração na parede <input type="checkbox" id="calib"></label>
 </section>
@@ -190,7 +191,8 @@ function draw() {
     ctx.fillStyle = r.kind === 'block' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.55)';
     ctx.fillRect(r.x, r.y, r.w, h);
     ctx.strokeStyle = on ? '#FFE45C' : 'rgba(255,255,255,0.8)'; ctx.lineWidth = on ? 6 : 3;
-    ctx.strokeRect(r.x, r.y, r.w, h);
+    if (!r.show) ctx.setLineDash([16, 12]); // tracejado = invisível na luta
+    ctx.strokeRect(r.x, r.y, r.w, h); ctx.setLineDash([]);
     if (on) {
       ctx.fillStyle = '#FFE45C';
       for (const [cx, cy] of corners(r)) { ctx.beginPath(); ctx.arc(cx, cy, 16, 0, 7); ctx.fill(); }
@@ -262,7 +264,12 @@ document.getElementById('dup').onclick = () => {
   const c = { ...r, id: uid(), x: r.x + 40, y: r.y + 40 }; arena.shapes.push(c); sel = c.id; push();
 };
 document.getElementById('del').onclick = () => { arena.shapes = arena.shapes.filter(s => s.id !== sel); sel = null; updateButtons(); push(); };
-function updateButtons() { const has = !!sel; document.getElementById('dup').disabled = !has; document.getElementById('del').disabled = !has; }
+function updateButtons() {
+  const has = !!sel, r = has && arena.shapes.find(s => s.id === sel);
+  document.getElementById('dup').disabled = !has; document.getElementById('del').disabled = !has;
+  const cb = document.getElementById('showShape'); cb.disabled = !r; cb.checked = !!(r && r.show);
+  document.getElementById('showRow').style.opacity = r ? 1 : 0.4;
+}
 
 document.querySelectorAll('#fineMode button').forEach(b => b.onclick = () => {
   fine = b.dataset.m; document.querySelectorAll('#fineMode button').forEach(x => x.classList.toggle('on', x === b));
@@ -285,7 +292,7 @@ document.querySelectorAll('.pad button').forEach(b => {
 
 const scale = document.getElementById('scale');
 scale.oninput = () => { arena.scale = +scale.value; document.getElementById('scaleV').textContent = scale.value + 'x'; push(); };
-document.getElementById('showPlat').onchange = (e) => { arena.showPlatforms = e.target.checked; push(); };
+document.getElementById('showShape').onchange = (e) => { const r = arena.shapes.find(s => s.id === sel); if (r) { r.show = e.target.checked; push(); } };
 document.getElementById('items').onchange = (e) => { arena.items = e.target.checked; push(); };
 document.getElementById('calib').onchange = (e) => net({ type: 'calib', calib: e.target.checked });
 document.getElementById('modeBtn').onclick = () => { sel = null; net({ type: 'arena', arena: { ...arena, _sel: null } }); net({ type: 'mode', mode: mode === 'edit' ? 'play' : 'edit' }); };
@@ -309,7 +316,6 @@ function renderList(list) {
 
 function syncUI() {
   scale.value = arena.scale; document.getElementById('scaleV').textContent = (+arena.scale).toFixed(2) + 'x';
-  document.getElementById('showPlat').checked = arena.showPlatforms !== false;
   document.getElementById('items').checked = arena.items !== false;
   const btn = document.getElementById('modeBtn');
   btn.textContent = mode === 'edit' ? 'Começar luta' : 'Voltar a montar';
