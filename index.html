@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Parede Arena</title>
 <style>
-  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; cursor: none; }
-  html.preto, html.preto body { background: #000; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  html.transparente, html.transparente body { background: transparent; }
   canvas { display: block; width: 100vw; height: 100vh; }
   #hint { position: fixed; left: 16px; bottom: 12px; color: #555; font: 13px system-ui, sans-serif; cursor: default; }
 </style>
 </head>
 <body>
-<script>if (new URLSearchParams(location.search).get('fundo') === 'preto') document.documentElement.classList.add('preto');</script>
+<script>if (new URLSearchParams(location.search).get('fundo') === 'transparente') document.documentElement.classList.add('transparente');</script>
 <canvas id="c"></canvas>
 <div id="hint">Clique duas vezes para tela cheia (ou F11)</div>
 <script src="/supabase.js"></script>
@@ -22,7 +22,7 @@
 <script src="/game.js"></script>
 <script>
 const cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: true });
-const BLACK_BG = document.documentElement.classList.contains('preto'); // ?fundo=preto volta o fundo preto
+const BLACK_BG = !document.documentElement.classList.contains('transparente'); // fundo preto; ?fundo=transparente para usar como camada (OBS, software de projeção)
 let view = { s: 1, ox: 0, oy: 0 };
 function resize() {
   const dpr = window.devicePixelRatio || 1;

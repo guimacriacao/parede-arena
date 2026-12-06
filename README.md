@@ -39,7 +39,7 @@ As formas desenhadas no editor (plataformas e blocos) ficam invisíveis na luta:
 
 ## Fundo
 
-A tela do projetor tem fundo transparente: só aparecem os bonecos, as armas e o placar. Para voltar ao fundo preto, abra `/?fundo=preto`.
+A tela do projetor tem fundo preto (no projetor, preto = sem luz). Para usar como camada transparente em OBS ou software de projeção, abra `/?fundo=transparente`.
 
 ## Como funciona
 
