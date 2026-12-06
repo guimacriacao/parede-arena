@@ -16,6 +16,26 @@ Site estático para a Vercel, com comunicação em tempo real pelo Supabase Real
 2. **config.js:** cole os dois valores.
 3. **Vercel:** suba esta pasta como projeto (importando de um repositório GitHub ou pela CLI `vercel deploy`). Não precisa de build: é tudo estático.
 
+## Controle
+
+- **Analógico (esquerda):** andar, abaixar e, para cima, pular (duas vezes = pulo duplo). Dois toques rápidos para o lado = arrancada. Dois toques rápidos para baixo = desce da plataforma.
+- **Arma (topo do controle):** Mãos, Bastão ou Arma. Dá para trocar a qualquer momento.
+- **X** soco (com bastão: bastonada · com arma: tiro) · **A** chute · **B** defesa (segure) · **Y** especial.
+- Abaixado: X é soco baixo, A é rasteira. No ar: X soco aéreo, A voadora.
+
+## Regras
+
+- Sangue: 100. Cada pancada tira de 2 a 5 (soco 3, chute 4, bastão 5, tiro 4, soco baixo 2). Cair da parede tira 10.
+- Defesa segura 80% do dano (75% no especial).
+- Especial: a barra amarela embaixo do sangue enche batendo e apanhando. Cheia, o Y acende no celular. O especial é uma sequência de 6 golpes que tira 1/3 do sangue e derruba no último.
+- Arma: 6 tiros e recarrega sozinha em 1,6 s. Bastão: sem limite, alcance maior.
+- Muitos golpes seguidos derrubam. O medidor branco fino enche com os golpes: cheio, o boneco fica tonto.
+- Proteína aparece nas plataformas: 5x o tamanho por 7 s, bate mais e apanha menos.
+
+## Fundo
+
+A tela do projetor tem fundo transparente: só aparecem os bonecos, as armas e o placar. Para voltar ao fundo preto, abra `/?fundo=preto`.
+
 ## Como funciona
 
 - A tela do projetor é a dona do estado: guarda a arena, distribui as vagas P1/P2 e roda a física.
@@ -32,6 +52,7 @@ Site estático para a Vercel, com comunicação em tempo real pelo Supabase Real
 
 ```
 index.html   tela do projetor
+game.js      motor do jogo (golpes, itens, física)
 e.html       editor da arena
 c.html       controle
 net.js       salas e mensagens (Supabase Realtime)

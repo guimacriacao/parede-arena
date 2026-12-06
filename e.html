@@ -93,7 +93,8 @@
   <label>Tamanho dos bonecos <b id="scaleV"></b>
     <input type="range" id="scale" min="0.25" max="2.5" step="0.05">
   </label>
-  <label class="tog">Mostrar plataformas na luta <input type="checkbox" id="showPlat"></label>
+  <label class="tog">Linhas sutis nas plataformas <input type="checkbox" id="showPlat"></label>
+  <label class="tog">Proteína na luta (aparece nas plataformas) <input type="checkbox" id="items"></label>
   <label class="tog">Grade de calibração na parede <input type="checkbox" id="calib"></label>
 </section>
 
@@ -285,6 +286,7 @@ document.querySelectorAll('.pad button').forEach(b => {
 const scale = document.getElementById('scale');
 scale.oninput = () => { arena.scale = +scale.value; document.getElementById('scaleV').textContent = scale.value + 'x'; push(); };
 document.getElementById('showPlat').onchange = (e) => { arena.showPlatforms = e.target.checked; push(); };
+document.getElementById('items').onchange = (e) => { arena.items = e.target.checked; push(); };
 document.getElementById('calib').onchange = (e) => net({ type: 'calib', calib: e.target.checked });
 document.getElementById('modeBtn').onclick = () => { sel = null; net({ type: 'arena', arena: { ...arena, _sel: null } }); net({ type: 'mode', mode: mode === 'edit' ? 'play' : 'edit' }); };
 document.getElementById('reset').onclick = () => net({ type: 'reset' });
@@ -308,6 +310,7 @@ function renderList(list) {
 function syncUI() {
   scale.value = arena.scale; document.getElementById('scaleV').textContent = (+arena.scale).toFixed(2) + 'x';
   document.getElementById('showPlat').checked = arena.showPlatforms !== false;
+  document.getElementById('items').checked = arena.items !== false;
   const btn = document.getElementById('modeBtn');
   btn.textContent = mode === 'edit' ? 'Começar luta' : 'Voltar a montar';
   btn.classList.toggle('primary', mode === 'edit');
