@@ -18,24 +18,61 @@ Site estático para a Vercel, com comunicação em tempo real pelo Supabase Real
 
 ## Controle
 
-- **Visual de controle de Xbox:** analógico à esquerda, A/B/X/Y à direita.
-- **Analógico (esquerda):** andar, abaixar e, para cima, pular (duas vezes = pulo duplo). Dois toques rápidos para o lado = arrancada. Dois toques rápidos para baixo = desce da plataforma.
-- **Arma (topo do controle):** Mãos, Bastão ou Arma. Dá para trocar a qualquer momento.
-- **X** soco (com bastão: bastonada · com arma: tiro) · **A** chute · **B** defesa (segure) · **Y** especial.
-- Abaixado: X é soco baixo, A é rasteira. No ar: X soco aéreo, A voadora.
+- **Visual de controle de Xbox:** analógico à esquerda, A/B/X/Y à direita. Cada toque vibra o celular (Android; iPhone com iOS 18 ou mais novo).
+- **Tela cheia:** no Android, ao virar o celular de lado a tela cheia liga no primeiro toque; de pé, volta ao navegador. No iPhone, use Compartilhar > Adicionar à Tela de Início e abra pelo ícone.
+- **Menu (≡):** escolher homem ou mulher, a arma, começar ou reiniciar a luta e voltar à montagem da arena (qualquer jogador pode).
+- **Analógico:** andar, abaixar e, para cima, pular (duas vezes = mortal para a frente). Dois toques para a frente = arrancada; dois para trás = mortal para trás (esquiva). Dois toques para baixo = desce da plataforma.
+- **X** soco (com arma: usa a arma) · **A** chute · **B** defesa (segure) · **Y** especial.
+
+## Golpes
+
+O boneco sempre fica de frente para o adversário no chão, então "frente" e "trás" são relativos a ele.
+
+| Comando | Golpe |
+|---|---|
+| X, X, X, X (acertando) | jab, direto, gancho (joga para cima), palma (arremessa para trás) |
+| A, A, A, A (acertando) | chute baixo, chute médio, armada giratória (capoeira), tornado |
+| frente + X / frente + A | cotovelada / joelhada |
+| trás + X / trás + A | soco giratório / chute alto (joga para cima) |
+| baixo + X / baixo + A | soco baixo / rasteira (derruba) |
+| no ar: X / baixo + X | soco aéreo / martelo (crava no chão) |
+| no ar: A / frente + A / baixo + A | voadora / tornado / chute para baixo (quica em quem acerta) |
+| Bastão ou espada: X, X, X | sequência de 3 golpes; o último arremessa |
+
+A sequência só continua se o golpe anterior acertou (estilo KOF). Golpes fortes fazem o boneco voar girando e bater na parede; quem cai fica um instante no chão.
+
+## Armas
+
+| Arma | Como funciona |
+|---|---|
+| Mãos | soco e chute separados |
+| Bastão | alcance maior, 3 golpes em sequência |
+| Espada | lâmina de luz, 3 golpes em sequência |
+| Arma | 6 tiros, recarrega em 1,6 s |
+| Lança-chamas | jato de fogo curto, dano contínuo; o combustível recarrega sozinho |
+| Míssil | 2 mísseis com explosão em área que arremessa (7 de dano); recarrega em 3 s |
+
+Com arma de fogo o boneco ganha faixa vermelha na cabeça e bandoleira de balas; com bastão ou espada, faixa branca. A personagem mulher tem cintura, coque e rabo de cavalo.
 
 ## Regras
 
-- Sangue: 100. Cada pancada tira de 2 a 5 (soco 3, chute 4, bastão 5, tiro 4, soco baixo 2). Cair da parede tira 10.
+- Sangue: 100, na barra da cor do jogador no topo. Golpes normais tiram de 2 a 5; o míssil tira 7. Cair da parede tira 10.
+- Sangue espirra a cada golpe e, abaixo de 50, o boneco vai pingando.
 - Defesa segura 80% do dano (75% no especial).
-- Especial: a barra amarela embaixo do sangue enche batendo e apanhando. Cheia, o Y acende no celular. O especial é uma sequência de 6 golpes que tira 1/3 do sangue e derruba no último.
-- Arma: 6 tiros e recarrega sozinha em 1,6 s. Bastão: sem limite, alcance maior.
+- Especial: a barra amarela enche batendo e apanhando. Cheia, o Y acende. Antes do golpe a tela escurece e o boneco carrega uma aura com raios; depois vêm 6 golpes que tiram 1/3 do sangue e arremessam no último.
 - Muitos golpes seguidos derrubam. O medidor branco fino enche com os golpes: cheio, o boneco fica tonto.
+- O contador "N HITS" mostra a sequência de quem está batendo.
 - Proteína aparece nas plataformas: 5x o tamanho por 7 s, bate mais e apanha menos.
 
 ## Cenário
 
-As formas desenhadas no editor (plataformas e blocos) ficam invisíveis na luta: o próprio cenário da parede é o chão e as paredes. Para deixar uma forma riscada na luta (um chão, por exemplo), selecione-a no editor e ligue "Aparece na luta". No editor, tracejado = invisível na luta; contorno cheio = aparece.
+Formas do editor: **Plataforma** (sobe por baixo, pisa em cima), **Bloco** (sólido) e **Parede escalável** (verde). Na parede escalável: encostado nela, analógico para cima agarra; cima e baixo sobem e descem; dá para bater e atirar pendurado; dois toques para o lado pulam da parede; dois toques para baixo soltam; no topo, continuar para cima sobe e fica de pé.
+
+As formas ficam invisíveis na luta: o próprio cenário da parede é o chão e as paredes. Para deixar uma forma riscada na luta, selecione-a e ligue "Aparece na luta". No editor, tracejado = invisível; contorno cheio = aparece.
+
+## Som
+
+Todo som é sintetizado no navegador (sem arquivos): trilha de suspense baixinha que muda a cada round, golpes, armas, pulos, aterrissagem e especial. O navegador só libera o som depois de um clique ou tecla na tela do projetor (aparece o aviso "Som desligado" até lá).
 
 ## Fundo
 
@@ -57,7 +94,9 @@ A tela do projetor tem fundo preto (no projetor, preto = sem luz). Para usar com
 
 ```
 index.html   tela do projetor
-game.js      motor do jogo (golpes, itens, física)
+game.js      motor do jogo (golpes, armas, física, desenho)
+sfx.js       sons e trilha (Web Audio)
+manifest.webmanifest   abre o controle em tela cheia quando adicionado à Tela de Início
 e.html       editor da arena
 c.html       controle
 net.js       salas e mensagens (Supabase Realtime)

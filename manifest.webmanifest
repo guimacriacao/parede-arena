@@ -1,0 +1,8 @@
+{
+  "name": "Parede Arena",
+  "short_name": "Parede Arena",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#121316",
+  "theme_color": "#121316"
+}

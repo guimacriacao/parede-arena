@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Parede Arena">
+<link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#121316">
 <title>Parede Arena · Controle</title>
 <style>
@@ -19,7 +23,6 @@
   .badge { font-weight: 800; font-size: 20px; color: var(--ink); background: var(--me); border-radius: 50%; width: 42px; height: 42px; display: grid; place-items: center; box-shadow: 0 0 0 3px #0008, 0 0 18px var(--me); }
   #msg { color: var(--muted); font-size: 14px; flex: 1; }
   #item { font-weight: 700; font-size: 14px; color: var(--y); }
-  #weapons { display: flex; gap: 4px; pointer-events: auto; background: #0006; border-radius: 999px; padding: 4px; }
   .wpn { font: inherit; font-weight: 700; font-size: 13px; color: var(--muted); background: transparent; border: 0; border-radius: 999px; padding: 7px 12px; }
   .wpn.sel { color: #fff; background: var(--xbox); }
   .pad { flex: 1; display: flex; position: relative; }
@@ -55,18 +58,31 @@
   #rotate, #full { position: fixed; inset: 0; background: var(--ink); display: none; place-items: center; text-align: center; padding: 30px; font-size: 20px; line-height: 1.4; z-index: 5; }
   #full p, #rotate p { color: var(--muted); font-size: 16px; margin: 6px 0 0; }
   @media (orientation: portrait) { #rotate { display: grid; } }
+
+  /* topo: menu, arma atual */
+  .menuBtn { pointer-events: auto; width: 42px; height: 42px; border-radius: 50%; border: 0; background: #0006; color: var(--text); font: 800 20px/1 system-ui; display: grid; place-items: center; }
+  #wchip { pointer-events: auto; font: inherit; font-weight: 700; font-size: 13px; color: #fff; background: var(--xbox); border: 0; border-radius: 999px; padding: 8px 14px; }
+  /* menu (tela de configurações) */
+  #menu { position: fixed; inset: 0; z-index: 10; display: none; background: rgba(10,11,13,0.96); padding: calc(10px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); overflow-y: auto; touch-action: pan-y; }
+  #menu.open { display: block; }
+  #menu h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+  #menu .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  #menu .opt { font: inherit; font-weight: 700; font-size: 15px; color: var(--text); background: var(--body-2); border: 2px solid transparent; border-radius: 12px; padding: 10px 14px; flex: 1; min-width: 92px; }
+  #menu .opt.sel { border-color: var(--me); background: #ffffff14; }
+  #menu .go { background: var(--xbox); color: #fff; }
+  #menu .top { display: flex; align-items: center; justify-content: space-between; }
+  #menu .top b { font-size: 18px; }
+  #menu .tip { color: var(--muted); font-size: 13px; line-height: 1.4; margin: 6px 0 0; }
+  #hap, label[for=hap] { position: fixed; left: -100px; top: -100px; opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
 <header>
+  <button class="menuBtn" id="menuBtn" aria-label="Menu">≡</button>
   <span class="badge" id="badge">P?</span>
   <span id="msg">Conectando…</span>
   <span id="item"></span>
-  <div id="weapons">
-    <button class="wpn sel" data-w="none">Mãos</button>
-    <button class="wpn" data-w="staff">Bastão</button>
-    <button class="wpn" data-w="gun">Arma</button>
-  </div>
+  <button id="wchip">Mãos</button>
 </header>
 <div class="pad">
   <div id="stickZone">
@@ -81,6 +97,33 @@
     </div>
   </div>
 </div>
+<div id="menu">
+  <div class="top"><b>Configurações</b><button class="opt go" id="closeMenu" style="flex:0 0 auto">Voltar ao jogo</button></div>
+  <h2>Personagem</h2>
+  <div class="row" id="chars"><button class="opt" data-c="m">Homem</button><button class="opt" data-c="f">Mulher</button></div>
+  <h2>Arma (vai no botão X)</h2>
+  <div class="row" id="wlist">
+    <button class="opt" data-w="none">Mãos</button><button class="opt" data-w="staff">Bastão</button><button class="opt" data-w="sword">Espada</button>
+    <button class="opt" data-w="gun">Arma</button><button class="opt" data-w="flame">Lança-chamas</button><button class="opt" data-w="rocket">Míssil</button>
+  </div>
+  <h2>Luta</h2>
+  <div class="row">
+    <button class="opt go" id="mPlay">Começar luta</button>
+    <button class="opt" id="mReset">Reiniciar luta</button>
+    <button class="opt" id="mEdit">Voltar à montagem da arena</button>
+  </div>
+  <h2>Tela</h2>
+  <div class="row"><button class="opt" id="mFull">Tela cheia</button></div>
+  <p class="tip" id="fsTip">Gire o celular e ele entra em tela cheia no primeiro toque. No iPhone, para esconder as barras do navegador: Compartilhar › Adicionar à Tela de Início e abra pelo ícone.</p>
+  <h2>Golpes</h2>
+  <p class="tip">X soco em sequência (jab, direto, gancho, palma) · A chute em sequência (baixo, médio, armada, voadora giratória) · acertou, aperte de novo para emendar.<br>
+  Para a frente + X cotovelada · para trás + X soco giratório · para baixo + X soco baixo.<br>
+  Para a frente + A joelhada · para trás + A chute para cima · para baixo + A rasteira.<br>
+  No ar: X soco, A voadora, frente + A voadora giratória, baixo + A chute para baixo, baixo + X martelo.<br>
+  Dois toques para a frente: arrancada · dois para trás: mortal · B segura: defesa · Y com a barra cheia: especial.<br>
+  Parede escalável: para cima agarra e sobe, dois toques para o lado pula dela.</p>
+</div>
+<input type="checkbox" switch id="hap"><label for="hap"></label>
 <div id="flash"></div>
 <div id="rotate"><div><b>Gire o celular</b><p>O controle funciona na horizontal.</p></div></div>
 <div id="full"><div><b>A luta está cheia</b><p>Dois jogadores já estão na parede. Você entra assim que uma vaga abrir.</p></div></div>
@@ -90,39 +133,46 @@
 <script src="/net.js"></script>
 <script>
 const COLORS = ['#59D8FF', '#FF7466'];
+const WNAME = { none: 'Mãos', staff: 'Bastão', sword: 'Espada', gun: 'Arma', flame: 'Lança-chamas', rocket: 'Míssil' };
+const XLABEL = { none: 'Soco', staff: 'Bastão', sword: 'Espada', gun: 'Atirar', flame: 'Fogo', rocket: 'Míssil' };
 const ROOM = roomFromUrl();
-let slot = -1, keys = {}, lastState = 0, weapon = 'none';
-try { weapon = localStorage.getItem('parede-arena:arma') || 'none'; } catch {}
-const msg = (t) => document.getElementById('msg').textContent = t;
+let slot = -1, keys = {}, lastState = 0, weapon = 'none', char = 'm', screenMode = 'edit';
+try { weapon = localStorage.getItem('parede-arena:arma') || 'none'; char = localStorage.getItem('parede-arena:personagem') || 'm'; } catch {}
+if (!WNAME[weapon]) weapon = 'none';
+const $ = (id) => document.getElementById(id);
+const msg = (t) => $('msg').textContent = t;
 if (!ROOM) msg('Escaneie o QR Code da parede para entrar na sala.');
+
+// ---------- vibração: Android usa vibrate; iPhone (iOS 18+) usa o toque do interruptor nativo ----------
+const hapL = document.querySelector('label[for=hap]');
+function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); else try { hapL.click(); } catch {} }
 
 const link = ROOM ? createLink({ role: 'controller', room: ROOM, onReady: () => { msg('Entrando na sala ' + ROOM + '…'); link.send({ type: 'hello' }); }, onMessage: (m) => {
   if (m.type === 'state' || m.type === 'lobby') {
     lastState = Date.now();
+    if (m.mode) { screenMode = m.mode; $('mPlay').style.display = screenMode === 'play' ? 'none' : ''; $('mEdit').style.display = screenMode === 'edit' ? 'none' : ''; }
     const s = (m.slots || []).indexOf(link.id);
     if (s !== slot) {
       slot = s;
       if (slot >= 0) {
-        document.getElementById('full').style.display = 'none';
+        $('full').style.display = 'none';
         document.documentElement.style.setProperty('--me', COLORS[slot]);
-        document.getElementById('badge').textContent = 'P' + (slot + 1);
-        msg('Você está na parede. Boa luta!'); send();
-      } else if ((m.slots || []).every(Boolean)) document.getElementById('full').style.display = 'grid';
+        $('badge').textContent = 'P' + (slot + 1);
+        msg(screenMode === 'edit' ? 'Arena em montagem. Abra o menu para começar.' : 'Você está na parede. Boa luta!'); send();
+      } else if ((m.slots || []).every(Boolean)) $('full').style.display = 'grid';
     }
     if (slot < 0) link.send({ type: 'hello' });
     if (m.gear && slot >= 0) {
-      document.getElementById('item').textContent = m.gear[slot] || '';
-      const w = (m.weapons || [])[slot] || weapon;
-      document.querySelector('#bX small').textContent = w === 'staff' ? 'Bastão' : w === 'gun' ? 'Atirar' : 'Soco';
-      const en = (m.energy || [])[slot] || 0, bY = document.getElementById('bY');
+      $('item').textContent = m.gear[slot] || '';
+      const en = (m.energy || [])[slot] || 0, bY = $('bY');
       bY.style.setProperty('--en', en);
-      if (en >= 100 && !bY.classList.contains('ready') && navigator.vibrate) navigator.vibrate([30, 40, 30]);
+      if (en >= 100 && !bY.classList.contains('ready')) buzz([30, 40, 30]);
       bY.classList.toggle('ready', en >= 100);
     }
   }
   if (m.type === 'hit') {
     navigator.vibrate && navigator.vibrate(m.strong ? [60, 30, 90] : 40);
-    const f = document.getElementById('flash'); f.style.transition = 'none'; f.style.opacity = m.strong ? 0.5 : 0.3;
+    const f = $('flash'); f.style.transition = 'none'; f.style.opacity = m.strong ? 0.5 : 0.3;
     requestAnimationFrame(() => { f.style.transition = 'opacity 220ms'; f.style.opacity = 0; });
   }
   if (m.type === 'ko' && slot >= 0) {
@@ -134,18 +184,42 @@ const link = ROOM ? createLink({ role: 'controller', room: ROOM, onReady: () => 
 } }) : { send() {}, id: '' };
 setInterval(() => { if (ROOM && Date.now() - lastState > 5000) msg('Procurando a tela da sala ' + ROOM + '…'); }, 2000);
 addEventListener('pagehide', () => link.send({ type: 'bye' }));
-function send() { if (slot >= 0) link.send({ type: 'input', keys, weapon }); }
+function send() { if (slot >= 0) link.send({ type: 'input', keys, weapon, char }); }
 function pickWeapon(w) {
   weapon = w; try { localStorage.setItem('parede-arena:arma', w); } catch {}
-  document.querySelectorAll('.wpn').forEach(b => b.classList.toggle('sel', b.dataset.w === w));
-  document.querySelector('#bX small').textContent = w === 'staff' ? 'Bastão' : w === 'gun' ? 'Atirar' : 'Soco';
-  navigator.vibrate && navigator.vibrate(15); send();
+  document.querySelectorAll('#wlist .opt').forEach(b => b.classList.toggle('sel', b.dataset.w === w));
+  $('wchip').textContent = WNAME[w]; document.querySelector('#bX small').textContent = XLABEL[w]; send();
 }
-pickWeapon(weapon);
+function pickChar(c) {
+  char = c; try { localStorage.setItem('parede-arena:personagem', c); } catch {}
+  document.querySelectorAll('#chars .opt').forEach(b => b.classList.toggle('sel', b.dataset.c === c)); send();
+}
+pickWeapon(weapon); pickChar(char);
 setInterval(send, 500);
 
+// ---------- menu (configurações antes e durante a luta) ----------
+const menu = $('menu');
+const openMenu = () => { menu.classList.add('open'); keys = {}; send(); };
+const closeMenu = () => menu.classList.remove('open');
+$('closeMenu').onclick = closeMenu;
+document.querySelectorAll('#wlist .opt').forEach(b => b.onclick = () => { buzz(10); pickWeapon(b.dataset.w); });
+document.querySelectorAll('#chars .opt').forEach(b => b.onclick = () => { buzz(10); pickChar(b.dataset.c); });
+$('mPlay').onclick = () => { link.send({ type: 'menu', action: 'play' }); closeMenu(); };
+$('mReset').onclick = () => { link.send({ type: 'menu', action: 'reset' }); closeMenu(); };
+$('mEdit').onclick = () => { link.send({ type: 'menu', action: 'edit' }); setTimeout(() => { location.href = '/e?sala=' + ROOM; }, 250); }; // este celular vira o editor da arena
+$('mFull').onclick = () => goFull(true);
+
+// ---------- tela cheia: deitado entra no primeiro toque; em pé volta ao navegador ----------
+const docEl = document.documentElement, fsReq = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const landscape = () => matchMedia('(orientation: landscape)').matches;
+const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
+if (!fsReq || standalone) $('mFull').style.display = 'none';
+function goFull(force) { if (fsReq && !isFull() && !standalone && (force || landscape())) try { const r = fsReq.call(docEl, { navigationUI: 'hide' }); r && r.catch && r.catch(() => {}); } catch {} }
+matchMedia('(orientation: portrait)').addEventListener('change', (e) => { if (e.matches && isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); });
+
 // ---------- Analógico (esquerda) ----------
-const zone = document.getElementById('stickZone'), base = document.getElementById('base'), knob = document.getElementById('knob');
+const zone = $('stickZone'), base = $('base'), knob = $('knob');
 let stickId = null, center = null, stick = { x: 0, y: 0 };
 const R = () => base.offsetWidth * 0.42;
 function placeBase(x, y) { const r = zone.getBoundingClientRect(); base.style.left = (x - r.left) + 'px'; base.style.top = (y - r.top) + 'px'; center = { x, y }; }
@@ -159,13 +233,13 @@ function releaseStick() { stickId = null; knob.style.transform = ''; stick = { x
 
 // ---------- Botões (direita) ----------
 const btns = [...document.querySelectorAll('.btn')];
-
 function update(e) {
-  // analógico: o primeiro dedo que toca a metade esquerda vira o analógico (a base vai até o dedo)
   for (const t of e.changedTouches) {
-    if (e.type === 'touchstart') { const el = document.elementFromPoint(t.clientX, t.clientY), w = el && el.closest('.wpn'); if (w) { pickWeapon(w.dataset.w); continue; } }
-    if (e.type === 'touchstart' && stickId === null && zone.contains(document.elementFromPoint(t.clientX, t.clientY))) {
-      stickId = t.identifier; base.classList.add('on'); placeBase(t.clientX, t.clientY);
+    if (e.type === 'touchstart') {
+      goFull(false);
+      const el = document.elementFromPoint(t.clientX, t.clientY);
+      if (el && (el.closest('#menuBtn') || el.closest('#wchip'))) { buzz(10); openMenu(); continue; }
+      if (stickId === null && zone.contains(el)) { stickId = t.identifier; base.classList.add('on'); placeBase(t.clientX, t.clientY); }
     }
     if ((e.type === 'touchend' || e.type === 'touchcancel') && t.identifier === stickId) releaseStick();
   }
@@ -181,23 +255,28 @@ function update(e) {
   apply(next);
 }
 function apply(next) {
-  let dirty = false;
+  let dirty = false, tick = false;
   for (const k of ['left', 'right', 'up', 'down', 'lp', 'lk', 'blk', 'sp']) {
-    if (!!next[k] !== !!keys[k]) { dirty = true; if (next[k] && ['lp', 'lk', 'blk', 'sp', 'up'].includes(k) && navigator.vibrate) navigator.vibrate(8); }
+    if (!!next[k] !== !!keys[k]) { dirty = true; if (next[k]) tick = true; }
   }
+  if (tick) buzz(9); // toque a cada botão e direção
   for (const b of btns) b.classList.toggle('on', !!next[b.dataset.k]);
   keys = next; if (dirty) send();
 }
-['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(ev => document.addEventListener(ev, (e) => { e.preventDefault(); update(e); }, { passive: false }));
+['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(ev => document.addEventListener(ev, (e) => {
+  if (menu.classList.contains('open')) return; // no menu, toque normal (rolar e clicar)
+  e.preventDefault(); update(e);
+}, { passive: false }));
 
 // teclado/mouse para testar no computador
 let mouseStick = false;
 document.addEventListener('mousedown', (e) => {
+  if (menu.classList.contains('open')) return;
   const fake = { type: 'touchstart', changedTouches: [{ identifier: 'm', clientX: e.clientX, clientY: e.clientY }], touches: [{ identifier: 'm', clientX: e.clientX, clientY: e.clientY }] };
   mouseStick = true; update(fake);
 });
 document.addEventListener('mousemove', (e) => { if (mouseStick) update({ type: 'touchmove', changedTouches: [], touches: [{ identifier: 'm', clientX: e.clientX, clientY: e.clientY }] }); });
-document.addEventListener('mouseup', () => { mouseStick = false; update({ type: 'touchend', changedTouches: [{ identifier: 'm' }], touches: [] }); });
+document.addEventListener('mouseup', () => { if (!mouseStick) return; mouseStick = false; update({ type: 'touchend', changedTouches: [{ identifier: 'm' }], touches: [] }); });
 </script>
 </body>
 </html>

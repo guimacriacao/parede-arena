@@ -66,12 +66,15 @@
     <button id="addBlock">+ Bloco</button>
   </div>
   <div class="row" style="margin-top:8px">
+    <button id="addClimb">+ Parede escalável</button>
+  </div>
+  <div class="row" style="margin-top:8px">
     <button id="dup">Duplicar</button>
     <button id="del">Apagar</button>
   </div>
   <label class="tog" id="showRow">Aparece na luta (risco fixo) <input type="checkbox" id="showShape"></label>
   <p class="empty" style="margin-top:4px">Na luta as formas ficam invisíveis: o próprio cenário da parede vira o chão e as paredes. Ligue "Aparece na luta" só na forma que deve ficar riscada, como um chão. Tracejado = invisível; contorno cheio = aparece.</p>
-  <p class="empty" style="margin-top:10px">Plataforma: o boneco sobe por baixo e pisa em cima. Bloco: sólido dos dois lados, bom para móveis e quadros grossos.</p>
+  <p class="empty" style="margin-top:10px">Plataforma: o boneco sobe por baixo e pisa em cima. Bloco: sólido dos dois lados, bom para móveis e quadros grossos. Parede escalável (verde): encostado nela, analógico para cima agarra e sobe; para baixo desce; dois toques para o lado pula da parede; no topo dá para subir e ficar em pé. Pendurado ele pode atirar e bater.</p>
 </section>
 
 <section>
@@ -111,6 +114,7 @@
 <div class="dock">
   <button id="modeBtn" class="primary">Começar luta</button>
   <button id="reset" style="flex:0 0 auto">Reiniciar</button>
+  <button id="toPad" style="flex:0 0 auto">Controle</button>
 </div>
 
 <script src="/supabase.js"></script>
@@ -188,8 +192,9 @@ function draw() {
   ctx.stroke();
   for (const r of arena.shapes) {
     const on = r.id === sel, h = Math.max(r.h, 6);
-    ctx.fillStyle = r.kind === 'block' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.55)';
+    ctx.fillStyle = r.kind === 'climb' ? 'rgba(120,255,170,0.25)' : r.kind === 'block' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.55)';
     ctx.fillRect(r.x, r.y, r.w, h);
+    if (r.kind === 'climb') { ctx.strokeStyle = 'rgba(120,255,170,0.8)'; ctx.lineWidth = 3; ctx.beginPath(); for (let y = r.y + 30; y < r.y + r.h; y += 30) { ctx.moveTo(r.x, y); ctx.lineTo(r.x + r.w, y); } ctx.stroke(); }
     ctx.strokeStyle = on ? '#FFE45C' : 'rgba(255,255,255,0.8)'; ctx.lineWidth = on ? 6 : 3;
     if (!r.show) ctx.setLineDash([16, 12]); // tracejado = invisível na luta
     ctx.strokeRect(r.x, r.y, r.w, h); ctx.setLineDash([]);
@@ -241,7 +246,7 @@ cv.addEventListener('pointermove', (e) => {
     let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
     if (c === 0 || c === 2) x1 += dx; else x2 += dx;
     if (c === 0 || c === 1) y1 += dy; else y2 += dy;
-    const minH = r.kind === 'platform' ? 4 : 20;
+    const minH = r.kind === 'platform' ? 4 : r.kind === 'climb' ? 60 : 20;
     r.x = Math.round(Math.min(x1, x2 - 20)); r.w = Math.round(Math.max(20, x2 - x1));
     r.y = Math.round(Math.min(y1, y2 - minH)); r.h = Math.round(Math.max(minH, y2 - y1));
   }
@@ -254,11 +259,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // ---------- ferramentas ----------
 const uid = () => 's' + Math.random().toString(36).slice(2, 8);
 function add(kind) {
-  const r = kind === 'platform' ? { id: uid(), kind, x: 600, y: 450, w: 400, h: 12 } : { id: uid(), kind, x: 700, y: 380, w: 200, h: 160 };
+  if (!arena) return; // a tela da parede ainda não mandou a arena
+  const r = kind === 'platform' ? { id: uid(), kind, x: 600, y: 450, w: 400, h: 12 } : kind === 'climb' ? { id: uid(), kind, x: 1150, y: 300, w: 110, h: 460 } : { id: uid(), kind, x: 700, y: 380, w: 200, h: 160 };
   arena.shapes.push(r); sel = r.id; updateButtons(); push();
 }
 document.getElementById('addPlat').onclick = () => add('platform');
 document.getElementById('addBlock').onclick = () => add('block');
+document.getElementById('addClimb').onclick = () => add('climb');
 document.getElementById('dup').onclick = () => {
   const r = arena.shapes.find(s => s.id === sel); if (!r) return;
   const c = { ...r, id: uid(), x: r.x + 40, y: r.y + 40 }; arena.shapes.push(c); sel = c.id; push();
@@ -297,6 +304,7 @@ document.getElementById('items').onchange = (e) => { arena.items = e.target.chec
 document.getElementById('calib').onchange = (e) => net({ type: 'calib', calib: e.target.checked });
 document.getElementById('modeBtn').onclick = () => { sel = null; net({ type: 'arena', arena: { ...arena, _sel: null } }); net({ type: 'mode', mode: mode === 'edit' ? 'play' : 'edit' }); };
 document.getElementById('reset').onclick = () => net({ type: 'reset' });
+document.getElementById('toPad').onclick = () => { location.href = '/c?sala=' + ROOM; };
 
 document.getElementById('save').onclick = () => {
   const n = document.getElementById('name').value.trim(); if (!n) { document.getElementById('name').focus(); return; }
