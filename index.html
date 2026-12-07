@@ -21,6 +21,9 @@
 <script src="/net.js"></script>
 <script src="/sfx.js"></script>
 <script src="/game.js"></script>
+<script src="/vehicles.js"></script>
+<script src="/world.js"></script>
+<script src="/cpu.js"></script>
 <script>
 const cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: true });
 const BLACK_BG = !document.documentElement.classList.contains('transparente'); // fundo preto; ?fundo=transparente para usar como camada (OBS, software de projeção)
@@ -49,25 +52,39 @@ const loadSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED)) |
 const writeSaved = (o) => { try { localStorage.setItem(SAVED, JSON.stringify(o)); } catch {} };
 const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(arena)); } catch {} };
 
-const slots = [null, null], lastSeen = [0, 0];
+// vagas sem limite: cada celular ganha um número (P1, P2, P3...); o teclado usa as vagas 100 (T1) e 101 (T2)
+const slotIds = [], lastSeen = {}, kbActive = new Set();
 let editorSeen = 0;
-lobby = { players: [false, false], url: location.origin };
+const slotOfId = (id) => slotIds.indexOf(id);
+function activeSlots() { const a = []; slotIds.forEach((id, i) => { if (id) a.push(i); }); return a.concat([...kbActive].sort()); }
+window.activeSlots = activeSlots;
+function joinSlot(id) {
+  let i = slotIds.indexOf(null); if (i < 0) { i = slotIds.length; slotIds.push(null); }
+  slotIds[i] = id; lastSeen[i] = performance.now(); recolor(i);
+  addHumanLive(i); broadcastState(); return i;
+}
+function freeSlot(i) {
+  slotIds[i] = null; netKeys[i] = {}; delete choices[i]; delete slotColor[i];
+  removeHuman(i); while (slotIds.length && slotIds[slotIds.length - 1] === null) slotIds.pop();
+  broadcastState();
+}
+window.onKeyboardPlayer = (s) => { if (kbActive.has(s)) return; kbActive.add(s); recolor(s); addHumanLive(s); };
 
+function menuAction(m) {
+  if (m.action === 'start') { startGame(m.game === 'versus' || m.game === 'arena' ? m.game : 'campaign', m.stage, m.bots); }
+  if (m.action === 'title') { mode = 'title'; startRound(); }
+  if (m.action === 'edit') { mode = 'edit'; startRound(); }
+  if (m.action === 'reset' && mode === 'play') startRound();
+  broadcastState();
+}
 const link = createLink({ role: 'screen', room: ROOM, onReady: () => broadcastState(), onMessage: (m, from, role) => {
   if (role === 'controller') {
-    let i = slots.indexOf(from);
-    if (i < 0 && (m.type === 'hello' || m.type === 'input')) {
-      i = slots.indexOf(null);
-      if (i >= 0) { slots[i] = from; lobby.players = slots.map(Boolean); broadcastState(); }
-    }
+    let i = slotOfId(from);
+    if (i < 0 && (m.type === 'hello' || m.type === 'input')) i = joinSlot(from);
     if (i < 0) return;
     lastSeen[i] = performance.now();
-    if (m.type === 'input') { latch(i, netKeys[i], m.keys || {}); netKeys[i] = m.keys || {}; if (m.weapon) setChoice(i, m.weapon); if (m.char) setChar(i, m.char); }
-    if (m.type === 'menu') { // qualquer jogador pode voltar à montagem, começar ou reiniciar
-      if (m.action === 'edit' && mode !== 'edit') { mode = 'edit'; startRound(); broadcastState(); }
-      if (m.action === 'play' && mode !== 'play') { mode = 'play'; startRound(); broadcastState(); }
-      if (m.action === 'reset') startRound();
-    }
+    if (m.type === 'input') { latch(i, netKeys[i] || {}, m.keys || {}); netKeys[i] = m.keys || {}; if (m.weapon) setChoice(i, m.weapon); if (m.char) setChar(i, m.char); }
+    if (m.type === 'menu') menuAction(m);
     if (m.type === 'bye') freeSlot(i);
     return;
   }
@@ -75,8 +92,8 @@ const link = createLink({ role: 'screen', room: ROOM, onReady: () => broadcastSt
   editorSeen = performance.now();
   switch (m.type) {
     case 'hello': broadcastState(); link.send({ type: 'arenas', list: Object.keys(loadSaved()) }); break;
-    case 'arena': if (m.arena && Array.isArray(m.arena.shapes)) { arena = m.arena; persist(); if (mode === 'edit') startRound(); } break;
-    case 'mode': { const entering = m.mode === 'play' && mode !== 'play'; mode = m.mode; if (entering || m.mode === 'edit') startRound(); broadcastState(); break; }
+    case 'arena': if (m.arena && Array.isArray(m.arena.shapes)) { arena = m.arena; persist(); if (mode === 'edit' || (mode === 'play' && game.type === 'arena')) startRound(); } break;
+    case 'mode': if (m.mode === 'play') startGame('arena'); else if (m.mode === 'edit') { mode = 'edit'; startRound(); } broadcastState(); break;
     case 'calib': calib = !!m.calib; broadcastState(); break;
     case 'reset': startRound(); break;
     case 'save': { const o = loadSaved(); o[m.name] = arena; writeSaved(o); link.send({ type: 'arenas', list: Object.keys(o) }); break; }
@@ -84,21 +101,46 @@ const link = createLink({ role: 'screen', room: ROOM, onReady: () => broadcastSt
     case 'delete': { const o = loadSaved(); delete o[m.name]; writeSaved(o); link.send({ type: 'arenas', list: Object.keys(o) }); break; }
   }
 } });
-function freeSlot(i) { slots[i] = null; netKeys[i] = {}; choices[i] = { w: 'none', c: 'm' }; lobby.players = slots.map(Boolean); broadcastState(); }
-function broadcastState() {
-  link.send({ type: 'state', arena: { ...arena, _sel: undefined }, mode, calib, players: slots.map(Boolean), slots, url: PAD_URL, room: ROOM });
+// o editor ainda entende "play/edit"; para ele a arena da parede é o modo "play"
+const editorMode = () => mode === 'edit' ? 'edit' : 'play';
+function playerInfo() {
+  return slotIds.map((id, s) => {
+    if (!id) return null;
+    const p = fighters.find(f => f.human && f.slot === s);
+    let hint = '';
+    if (p && p.veh) hint = p.veh.locked ? '' : `${p.veh.label}: B sai`;
+    else if (p && alive(p) && window.vehicleNear && vehicleNear(p)) hint = `↓↓ entrar no ${vehicleNear(p).label.toLowerCase()}`;
+    return { id, slot: s, tag: 'P' + (s + 1), color: colorOf(s), char: choiceOf(s).c, gear: p ? gearOf(p) : '', energy: p ? Math.round(100 * p.energy / ENERGY) : 0,
+      inVeh: p && p.veh ? p.veh.type : '', hint, ko: !!(p && p.ko) };
+  });
 }
+function broadcastState() {
+  link.send({ type: 'state', arena: { ...arena, _sel: undefined }, mode: editorMode(), screen: mode, game, calib, players: playerInfo(), slots: slotIds, url: PAD_URL, room: ROOM, stages: STAGE_NAMES });
+}
+window.broadcastState = broadcastState;
 let tick = 0;
-setInterval(() => { // controle que sumiu por 6 s libera a vaga; manda arma, munição e barra do especial
+setInterval(() => { // controle que sumiu por 6 s libera a vaga; manda cor, arma, munição, barra do especial e dicas
   const now = performance.now();
-  if (++tick % 2 === 0) for (let i = 0; i < 2; i++) if (slots[i] && now - lastSeen[i] > 6000) freeSlot(i);
-  const gear = players.map(gearOf), energy = players.map(p => Math.round(100 * p.energy / ENERGY));
-  link.send({ type: 'lobby', players: slots.map(Boolean), slots, gear, energy, weapons: players.map(p => p.weapon || 'none'), mode });
+  if (++tick % 2 === 0) slotIds.forEach((id, i) => { if (id && now - (lastSeen[i] || 0) > 6000) freeSlot(i); });
+  link.send({ type: 'lobby', players: playerInfo(), slots: slotIds, mode: editorMode(), screen: mode, game, stages: STAGE_NAMES });
 }, 500);
 function net(msg) {
-  if (msg.type === 'hit' && slots[msg.slot]) link.send({ type: 'hit', to: slots[msg.slot], strong: msg.strong });
-  if (msg.type === 'ko') link.send({ type: 'ko', winner: msg.winner, slots });
+  if (msg.type === 'hit' && slotIds[msg.slot]) link.send({ type: 'hit', to: slotIds[msg.slot], strong: msg.strong });
+  if (msg.type === 'ko') link.send({ type: 'ko', winner: msg.winner, winnerId: msg.winner >= 0 ? slotIds[msg.winner] : null });
+  if (msg.type === 'clear' || msg.type === 'win') link.send({ type: msg.type });
 }
+
+// teclado no menu principal: 1/2/3 ou setas escolhem, Enter começa; Esc volta ao menu
+window.titleSel = 0;
+addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' && mode !== 'title') { mode = 'title'; startRound(); broadcastState(); return; }
+  if (mode !== 'title') return;
+  const d = /^Digit([1-3])$/.exec(e.code);
+  if (d) titleSel = +d[1] - 1;
+  if (e.code === 'ArrowUp') titleSel = (titleSel + 2) % 3;
+  if (e.code === 'ArrowDown') titleSel = (titleSel + 1) % 3;
+  if (e.code === 'Enter' || e.code === 'Space') { startGame(['campaign', 'versus', 'arena'][titleSel], 0, titleSel === 1 && activeSlots().length < 2 ? 1 : game.bots); broadcastState(); }
+});
 
 const QRS = {};
 function getQR(url) {
@@ -107,30 +149,23 @@ function getQR(url) {
   const q = qrcode(0, 'M'); q.addData(url); q.make();
   return (QRS[url] = { q, n: q.getModuleCount() });
 }
-function makeQR() {}
-function drawQRBox(url, caption, y) {
+function drawQRAt(url, x, y, cell, caption, sub) {
   const qr = getQR(url); if (!qr) return;
-  const cell = 5, pad = 14, size = qr.n * cell + pad * 2, x = W / 2 - size / 2;
+  const pad = cell * 3, size = qr.n * cell + pad * 2;
   ctx.save();
   ctx.fillStyle = '#fff'; ctx.fillRect(x, y, size, size);
   ctx.fillStyle = '#000';
   for (let r = 0; r < qr.n; r++) for (let c = 0; c < qr.n; c++) if (qr.q.isDark(r, c)) ctx.fillRect(x + pad + c * cell, y + pad + r * cell, cell, cell);
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-  ctx.font = '600 20px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
-  ctx.fillText(caption, W / 2, y + size + 30);
-  ctx.font = '800 26px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
-  ctx.fillText(`Sala ${ROOM}`, W / 2, y + size + 64);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
+  if (caption) { ctx.font = `600 ${Math.max(13, cell * 4)}px ${FONT}`; ctx.fillText(caption, x + size / 2, y + size + cell * 6); }
+  if (sub) { ctx.font = `800 ${Math.max(15, cell * 5)}px ${FONT}`; ctx.fillText(sub, x + size / 2, y + size + cell * 12); }
   ctx.restore();
+  return size;
 }
-function drawQR() {
-  if (!lobby.players.every(Boolean)) drawQRBox(PAD_URL, 'Aponte a câmera para entrar na luta', 90);
-}
-function drawEditorQR() { // na montagem, enquanto nenhum editor estiver conectado
-  if (performance.now() - editorSeen > 8000) drawQRBox(EDITOR_URL, 'Escaneie para montar a arena pelo celular', 200);
-}
+function titlePlayers() { return activeSlots().map(s => ({ color: colorOf(s), char: choiceOf(s).c, tag: s >= 100 ? 'T' + (s - 99) : 'P' + (s + 1) })); }
 
 // ================== Loop ==================
-let last = performance.now(), acc = 0;
+let last = performance.now(), acc = 0, ambT = 0;
 function frame(now) {
   let dt = Math.min(0.1, (now - last) / 1000); last = now; // até 0,1 s: em máquina lenta o jogo não fica em câmera lenta
   if (hitstop > 0) { hitstop -= dt; dt = 0; }
@@ -138,21 +173,35 @@ function frame(now) {
   const STEP = 1 / 120;
   while (acc >= STEP) { acc -= STEP; worldStep(STEP); }
   stepParticles(dt);
+  if ((ambT -= dt) <= 0 && window.SFX) { // chuva, vento, hélice e motor tocam sem parar enquanto existem
+    ambT = 0.25;
+    const on = mode !== 'edit' && stage && !stage.wall;
+    SFX.ambient({ rain: on ? weather.rain : 0, wind: on ? Math.min(1, Math.abs(weather.wind) / 500) : 0,
+      rotor: on && vehicles.some(v => v.type === 'heli' && !v.dead && (v.driver || !v.onGround)) ? 1 : 0,
+      engine: on && vehicles.some(v => v.type !== 'heli' && v.driver && !v.dead) ? (vehicles.some(v => v.type !== 'heli' && v.driver && Math.abs(v.vx) > 30) ? 1 : 0.5) : 0 });
+  }
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (BLACK_BG) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height); } else ctx.clearRect(0, 0, cv.width, cv.height);
   const sk = shake > 0 ? shake * 40 : 0; // tremor de tela nos golpes fortes e explosões
-  ctx.setTransform(view.s, 0, 0, view.s, view.ox + (Math.random() - .5) * sk * view.s, view.oy + (Math.random() - .5) * sk * view.s);
   const edit = mode === 'edit';
-  drawScene(edit);
+  renderWorld(edit, view, sk);
   ctx.setTransform(view.s, 0, 0, view.s, view.ox, view.oy);
   if (edit) {
     ctx.save(); ctx.font = '700 18px system-ui, sans-serif'; ctx.textAlign = 'center';
-    players.forEach(p => { ctx.fillStyle = COLORS[p.i]; ctx.fillText(`P${p.i + 1}`, p.x, p.y - 100 * (arena.scale || 1)); });
+    fighters.forEach((p, i) => { ctx.fillStyle = COLORS[i % 2]; ctx.fillText(`P${i + 1}`, p.x, p.y - 100 * (arena.scale || 1)); });
     ctx.restore();
-    drawEditorQR();
-  } else { drawHUD(); drawQR(); }
-  if (!(window.SFX && SFX.ready())) { ctx.save(); ctx.font = '600 16px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillText('Som desligado · clique na tela para ligar', 20, H - 20); ctx.restore(); }
+    if (performance.now() - editorSeen > 8000) { const sz = 5 * 33; drawQRAt(EDITOR_URL, W / 2 - sz / 2, 200, 5, 'Escaneie para montar a arena pelo celular', `Sala ${ROOM}`); }
+  } else if (mode === 'title') {
+    drawTitle(titlePlayers());
+    const qr = getQR(PAD_URL), cell = 6, sz = qr ? qr.n * cell + cell * 6 : 200;
+    drawQRAt(PAD_URL, W - sz - 140, 330, cell, 'Aponte a câmera para entrar', `Sala ${ROOM}`);
+  } else {
+    drawHUD();
+    const qr = getQR(PAD_URL), cell = 2.6, sz = qr ? qr.n * cell + cell * 6 : 90;
+    ctx.save(); ctx.globalAlpha = 0.85; drawQRAt(PAD_URL, W - sz - 16, H - sz - 44, cell, 'entre pelo celular', ''); ctx.restore();
+  }
+  if (!(window.SFX && SFX.ready())) { ctx.save(); ctx.font = '600 16px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.textAlign = 'center'; ctx.fillText('Som desligado · clique na tela para ligar', W / 2, H - 14); ctx.restore(); }
   requestAnimationFrame(frame);
 }
 startRound();

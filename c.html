@@ -55,8 +55,8 @@
   #bA { color: var(--a); left: 0; top: 84px; }
   @media (max-height: 380px) { .btn { width: 70px; height: 70px; margin: -35px 0 0 -35px; } .btn b { font-size: 28px; } #bY { top: -72px; } #bX { left: -72px; } #bB { left: 72px; } #bA { top: 72px; } #base { width: 130px; height: 130px; margin: -65px 0 0 -65px; } #knob { width: 66px; height: 66px; margin: -33px 0 0 -33px; } }
   #flash { position: fixed; inset: 0; background: #FF7466; opacity: 0; pointer-events: none; }
-  #rotate, #full { position: fixed; inset: 0; background: var(--ink); display: none; place-items: center; text-align: center; padding: 30px; font-size: 20px; line-height: 1.4; z-index: 5; }
-  #full p, #rotate p { color: var(--muted); font-size: 16px; margin: 6px 0 0; }
+  #rotate { position: fixed; inset: 0; background: var(--ink); display: none; place-items: center; text-align: center; padding: 30px; font-size: 20px; line-height: 1.4; z-index: 5; }
+  #rotate p { color: var(--muted); font-size: 16px; margin: 6px 0 0; }
   @media (orientation: portrait) { #rotate { display: grid; } }
 
   /* topo: menu, arma atual */
@@ -68,6 +68,7 @@
   #menu h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
   #menu .row { display: flex; gap: 8px; flex-wrap: wrap; }
   #menu .opt { font: inherit; font-weight: 700; font-size: 15px; color: var(--text); background: var(--body-2); border: 2px solid transparent; border-radius: 12px; padding: 10px 14px; flex: 1; min-width: 92px; }
+  #menu .opt small { font-weight: 500; font-size: 11px; color: var(--muted); }
   #menu .opt.sel { border-color: var(--me); background: #ffffff14; }
   #menu .go { background: var(--xbox); color: #fff; }
   #menu .top { display: flex; align-items: center; justify-content: space-between; }
@@ -106,11 +107,19 @@
     <button class="opt" data-w="none">Mãos</button><button class="opt" data-w="staff">Bastão</button><button class="opt" data-w="sword">Espada</button>
     <button class="opt" data-w="gun">Arma</button><button class="opt" data-w="flame">Lança-chamas</button><button class="opt" data-w="rocket">Míssil</button>
   </div>
-  <h2>Luta</h2>
-  <div class="row">
-    <button class="opt go" id="mPlay">Começar luta</button>
-    <button class="opt" id="mReset">Reiniciar luta</button>
-    <button class="opt" id="mEdit">Voltar à montagem da arena</button>
+  <h2>Modo de jogo</h2>
+  <div class="row" id="modes">
+    <button class="opt" data-g="campaign">Campanha<br><small>5 fases contra a máquina, sozinho ou junto</small></button>
+    <button class="opt" data-g="versus">Versus<br><small>todos contra todos</small></button>
+    <button class="opt" data-g="arena">Arena da parede<br><small>a arena montada no editor</small></button>
+  </div>
+  <div id="stageBox"><h2>Fase / cenário</h2><div class="row" id="stages"></div></div>
+  <div id="botBox"><h2>Bonecos da máquina no versus</h2><div class="row" id="bots"><button class="opt" data-b="0">Nenhum</button><button class="opt" data-b="1">1</button><button class="opt" data-b="2">2</button><button class="opt" data-b="3">3</button></div></div>
+  <div class="row" style="margin-top:12px">
+    <button class="opt go" id="mPlay">Começar</button>
+    <button class="opt" id="mReset">Reiniciar</button>
+    <button class="opt" id="mTitle">Menu principal</button>
+    <button class="opt" id="mEdit">Montar a arena da parede</button>
   </div>
   <h2>Tela</h2>
   <div class="row"><button class="opt" id="mFull">Tela cheia</button></div>
@@ -121,23 +130,26 @@
   Para a frente + A joelhada · para trás + A chute para cima · para baixo + A rasteira.<br>
   No ar: X soco, A voadora, frente + A voadora giratória, baixo + A chute para baixo, baixo + X martelo.<br>
   Dois toques para a frente: arrancada · dois para trás: mortal · B segura: defesa · Y com a barra cheia: especial.<br>
-  Parede escalável: para cima agarra e sobe, dois toques para o lado pula dela.</p>
+  Escada ou parede escalável: para cima agarra e sobe, dois toques para o lado pula dela. Rampas e escadas de prédio: é só andar.<br>
+  Dois toques para baixo: entra no tanque ou no helicóptero (encostado nele) ou desce da plataforma. Dentro: analógico pilota, X e A atiram, B sai.<br>
+  Tanque: para cima/baixo mira o canhão. Helicóptero: voa para todos os lados e tem combustível (reabastece parado).<br>
+  Clima: o vento empurra e deixa mais lento andar contra ele, a chuva deixa o chão escorregadio, o raio abre buraco no telhado (cair tira vida). Quando o chão piscar, saia de baixo!</p>
 </div>
 <input type="checkbox" switch id="hap"><label for="hap"></label>
 <div id="flash"></div>
 <div id="rotate"><div><b>Gire o celular</b><p>O controle funciona na horizontal.</p></div></div>
-<div id="full"><div><b>A luta está cheia</b><p>Dois jogadores já estão na parede. Você entra assim que uma vaga abrir.</p></div></div>
 
 <script src="/supabase.js"></script>
 <script src="/config.js"></script>
 <script src="/net.js"></script>
 <script>
-const COLORS = ['#59D8FF', '#FF7466'];
 const WNAME = { none: 'Mãos', staff: 'Bastão', sword: 'Espada', gun: 'Arma', flame: 'Lança-chamas', rocket: 'Míssil' };
 const XLABEL = { none: 'Soco', staff: 'Bastão', sword: 'Espada', gun: 'Atirar', flame: 'Fogo', rocket: 'Míssil' };
+const VLABEL = { tank: ['Canhão', 'Metralha'], heli: ['Metralha', 'Míssil'] };
 const ROOM = roomFromUrl();
-let slot = -1, keys = {}, lastState = 0, weapon = 'none', char = 'm', screenMode = 'edit';
-try { weapon = localStorage.getItem('parede-arena:arma') || 'none'; char = localStorage.getItem('parede-arena:personagem') || 'm'; } catch {}
+let slot = -1, me = null, keys = {}, lastState = 0, weapon = 'none', char = 'm', screen = 'title', inVeh = '', koShown = 0;
+let pick = { game: 'campaign', stage: 0, bots: 0 };
+try { weapon = localStorage.getItem('parede-arena:arma') || 'none'; char = localStorage.getItem('parede-arena:personagem') || 'm'; pick = { ...pick, ...JSON.parse(localStorage.getItem('parede-arena:modo') || '{}') }; } catch {}
 if (!WNAME[weapon]) weapon = 'none';
 const $ = (id) => document.getElementById(id);
 const msg = (t) => $('msg').textContent = t;
@@ -147,28 +159,51 @@ if (!ROOM) msg('Escaneie o QR Code da parede para entrar na sala.');
 const hapL = document.querySelector('label[for=hap]');
 function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); else try { hapL.click(); } catch {} }
 
+const idleMsg = () => screen === 'title' ? 'Abra o menu ≡ e escolha o modo para começar.' : screen === 'edit' ? 'Arena em montagem. Abra o menu para começar.' : 'Você está na parede. Boa luta!';
+function labels() {
+  const v = VLABEL[inVeh];
+  document.querySelector('#bX small').textContent = v ? v[0] : XLABEL[weapon];
+  document.querySelector('#bA small').textContent = v ? v[1] : 'Chute';
+  document.querySelector('#bB small').textContent = inVeh ? 'Sair' : 'Defesa';
+}
+let stageNames = [];
+function renderStages(names) {
+  if (names.join('|') === stageNames.join('|')) return; stageNames = names;
+  $('stages').innerHTML = names.map((n, i) => `<button class="opt" data-s="${i}">${i + 1}. ${n}</button>`).join('');
+  document.querySelectorAll('#stages .opt').forEach(b => b.onclick = () => { buzz(10); pick.stage = +b.dataset.s; renderPick(); });
+  renderPick();
+}
+function renderPick() {
+  try { localStorage.setItem('parede-arena:modo', JSON.stringify(pick)); } catch {}
+  document.querySelectorAll('#modes .opt').forEach(b => b.classList.toggle('sel', b.dataset.g === pick.game));
+  document.querySelectorAll('#stages .opt').forEach(b => b.classList.toggle('sel', +b.dataset.s === pick.stage));
+  document.querySelectorAll('#bots .opt').forEach(b => b.classList.toggle('sel', +b.dataset.b === pick.bots));
+  $('stageBox').style.display = pick.game === 'arena' ? 'none' : '';
+  $('botBox').style.display = pick.game === 'versus' ? '' : 'none';
+  $('mReset').style.display = screen === 'play' ? '' : 'none';
+  $('mTitle').style.display = screen === 'title' ? 'none' : '';
+}
+
 const link = ROOM ? createLink({ role: 'controller', room: ROOM, onReady: () => { msg('Entrando na sala ' + ROOM + '…'); link.send({ type: 'hello' }); }, onMessage: (m) => {
   if (m.type === 'state' || m.type === 'lobby') {
     lastState = Date.now();
-    if (m.mode) { screenMode = m.mode; $('mPlay').style.display = screenMode === 'play' ? 'none' : ''; $('mEdit').style.display = screenMode === 'edit' ? 'none' : ''; }
-    const s = (m.slots || []).indexOf(link.id);
+    if (m.screen && m.screen !== screen) { screen = m.screen; renderPick(); if (slot >= 0) msg(idleMsg()); }
+    if (m.stages) renderStages(m.stages);
+    me = (m.players || []).find(p => p && p.id === link.id) || null;
+    const s = me ? me.slot : -1;
     if (s !== slot) {
       slot = s;
-      if (slot >= 0) {
-        $('full').style.display = 'none';
-        document.documentElement.style.setProperty('--me', COLORS[slot]);
-        $('badge').textContent = 'P' + (slot + 1);
-        msg(screenMode === 'edit' ? 'Arena em montagem. Abra o menu para começar.' : 'Você está na parede. Boa luta!'); send();
-      } else if ((m.slots || []).every(Boolean)) $('full').style.display = 'grid';
+      if (slot >= 0) { $('badge').textContent = me.tag; msg(idleMsg()); send(); }
     }
-    if (slot < 0) link.send({ type: 'hello' });
-    if (m.gear && slot >= 0) {
-      $('item').textContent = m.gear[slot] || '';
-      const en = (m.energy || [])[slot] || 0, bY = $('bY');
-      bY.style.setProperty('--en', en);
-      if (en >= 100 && !bY.classList.contains('ready')) buzz([30, 40, 30]);
-      bY.classList.toggle('ready', en >= 100);
-    }
+    if (slot < 0) { link.send({ type: 'hello' }); return; }
+    document.documentElement.style.setProperty('--me', me.color);
+    $('item').textContent = me.hint || me.gear || '';
+    if (me.inVeh !== inVeh) { inVeh = me.inVeh; labels(); if (inVeh) buzz([20, 30, 20]); }
+    const en = me.energy || 0, bY = $('bY');
+    bY.style.setProperty('--en', en);
+    if (en >= 100 && !bY.classList.contains('ready')) buzz([30, 40, 30]);
+    bY.classList.toggle('ready', en >= 100);
+    if (me.ko && Date.now() - koShown > 4000 && screen === 'play') { koShown = Date.now(); msg('Você caiu! Volta em instantes se ainda houver vidas.'); setTimeout(() => slot >= 0 && msg(idleMsg()), 3500); }
   }
   if (m.type === 'hit') {
     navigator.vibrate && navigator.vibrate(m.strong ? [60, 30, 90] : 40);
@@ -176,11 +211,13 @@ const link = ROOM ? createLink({ role: 'controller', room: ROOM, onReady: () => 
     requestAnimationFrame(() => { f.style.transition = 'opacity 220ms'; f.style.opacity = 0; });
   }
   if (m.type === 'ko' && slot >= 0) {
-    const win = m.winner === slot;
+    const win = m.winnerId === link.id;
     msg(win ? 'Você venceu! Nova rodada já vai começar.' : 'Fim da rodada. Revanche em instantes.');
     navigator.vibrate && navigator.vibrate(win ? [80, 60, 80, 60, 200] : 300);
-    setTimeout(() => slot >= 0 && msg('Você está na parede. Boa luta!'), 3500);
+    setTimeout(() => slot >= 0 && msg(idleMsg()), 3500);
   }
+  if (m.type === 'clear' && slot >= 0) { msg('Fase concluída! A próxima já vai começar.'); navigator.vibrate && navigator.vibrate([80, 60, 200]); setTimeout(() => slot >= 0 && msg(idleMsg()), 5000); }
+  if (m.type === 'win' && slot >= 0) { msg('Vocês venceram o Mestre Nêmesis! Fim da campanha.'); navigator.vibrate && navigator.vibrate([80, 60, 80, 60, 400]); }
 } }) : { send() {}, id: '' };
 setInterval(() => { if (ROOM && Date.now() - lastState > 5000) msg('Procurando a tela da sala ' + ROOM + '…'); }, 2000);
 addEventListener('pagehide', () => link.send({ type: 'bye' }));
@@ -188,13 +225,13 @@ function send() { if (slot >= 0) link.send({ type: 'input', keys, weapon, char }
 function pickWeapon(w) {
   weapon = w; try { localStorage.setItem('parede-arena:arma', w); } catch {}
   document.querySelectorAll('#wlist .opt').forEach(b => b.classList.toggle('sel', b.dataset.w === w));
-  $('wchip').textContent = WNAME[w]; document.querySelector('#bX small').textContent = XLABEL[w]; send();
+  $('wchip').textContent = WNAME[w]; labels(); send();
 }
 function pickChar(c) {
   char = c; try { localStorage.setItem('parede-arena:personagem', c); } catch {}
   document.querySelectorAll('#chars .opt').forEach(b => b.classList.toggle('sel', b.dataset.c === c)); send();
 }
-pickWeapon(weapon); pickChar(char);
+pickWeapon(weapon); pickChar(char); renderPick();
 setInterval(send, 500);
 
 // ---------- menu (configurações antes e durante a luta) ----------
@@ -204,8 +241,11 @@ const closeMenu = () => menu.classList.remove('open');
 $('closeMenu').onclick = closeMenu;
 document.querySelectorAll('#wlist .opt').forEach(b => b.onclick = () => { buzz(10); pickWeapon(b.dataset.w); });
 document.querySelectorAll('#chars .opt').forEach(b => b.onclick = () => { buzz(10); pickChar(b.dataset.c); });
-$('mPlay').onclick = () => { link.send({ type: 'menu', action: 'play' }); closeMenu(); };
+document.querySelectorAll('#modes .opt').forEach(b => b.onclick = () => { buzz(10); pick.game = b.dataset.g; renderPick(); });
+document.querySelectorAll('#bots .opt').forEach(b => b.onclick = () => { buzz(10); pick.bots = +b.dataset.b; renderPick(); });
+$('mPlay').onclick = () => { link.send({ type: 'menu', action: 'start', game: pick.game, stage: pick.stage, bots: pick.bots }); closeMenu(); };
 $('mReset').onclick = () => { link.send({ type: 'menu', action: 'reset' }); closeMenu(); };
+$('mTitle').onclick = () => { link.send({ type: 'menu', action: 'title' }); closeMenu(); };
 $('mEdit').onclick = () => { link.send({ type: 'menu', action: 'edit' }); setTimeout(() => { location.href = '/e?sala=' + ROOM; }, 250); }; // este celular vira o editor da arena
 $('mFull').onclick = () => goFull(true);
 
